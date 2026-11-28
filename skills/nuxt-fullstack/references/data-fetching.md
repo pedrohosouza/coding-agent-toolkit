@@ -22,7 +22,9 @@ A aplicação é SSR: a primeira renderização busca os dados no servidor, seri
 - Sempre trate `pending`, `error` e dados vazios; no SSR o `pending` já vem resolvido, então o skeleton aparece em navegações no cliente.
 - Após mutação, atualize com `refresh()` via `useApiAction(refresh)`.
 - Não copie dados de servidor para estado cliente; não retorne modelo Prisma nem segredo, pois tudo vai para o payload SSR.
-- Para paginação, envie `page` e `perPage` e guarde-os na query da rota com `useListQuery`.
+- Em listagens, envie `page`, `perPage`, `search`, `sort`, `order` e filtros por query string. Sincronize os parâmetros com a URL via `useListQuery`, com debounce de 350 ms na busca. Inclua `sort` e `order` nas chaves do composable quando forem editáveis.
+- Nunca aplique busca, filtros, ordenação ou paginação em memória no cliente. O backend aplica busca e filtros em `where`, ordenação em `orderBy` e paginação em `skip`/`take` no Prisma. A resposta é `{ data, pagination }`.
+- Expanda dados derivados que não existem no banco, como ocorrências recorrentes, apenas no servidor, onde também devem ser buscados, filtrados, ordenados e paginados.
 - Tipifique a resposta com `PaginatedApiResponse<T>` ou `ApiResponse<T>` (`shared/types/api.types.ts`).
 - Datas chegam como string ISO; `perPage` máximo é `100`.
 - Erros chegam como `{ data: { error: { code, message, details } } }`; leia-os com `getApiErrorCode`, `getApiErrorMessage` e `mapValidationDetails`.

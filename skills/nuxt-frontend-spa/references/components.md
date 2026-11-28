@@ -15,6 +15,13 @@
 - Dados: tabela, lista, descrição, estatística
 - Layout: página, seção, container, separator
 
+## Paginação
+
+- No rodapé da lista, mostre “Página X de Y” e “Mostrando A–B de Z” em uma região com `aria-live="polite"`, usando os metadados da API.
+- Exiba páginas numeradas, com reticências para intervalos omitidos e `aria-current="page"` na atual.
+- Mantenha o seletor de itens por página sempre visível, inclusive no mobile e com uma única página.
+- Use `templates/AppPagination.vue.tpl` e conecte `update:page` e `update:perPage` a `setPage` e `setPerPage` do `useListQuery`.
+
 ## Componente
 
 ```vue

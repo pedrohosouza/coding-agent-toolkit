@@ -50,7 +50,8 @@ Estas regras se aplicam a qualquer rota, service, tela, componente ou fluxo novo
 - Nunca retorne `200` para erro.
 - Sanitize e restrinja a saída com `select`; nunca exponha modelos Prisma, hashes, tokens ou segredos.
 - Toda PK e FK é UUID v7 gerado pelo banco (`@db.Uuid`, `uuidv7()`); todo `:id` de rota é validado como UUID.
-- Listagens usam paginação padronizada com `page`/`perPage` (máximo `100`), `search`, `sort` e `order`.
+- Listagens recebem `page`, `perPage` (máximo `100`), `search`, `sort`, `order` e filtros por query string, sincronizados com a URL via `useListQuery` (debounce de 350 ms na busca).
+- Nunca busque, filtre, ordene ou pagine listas em memória no cliente. O backend aplica `where`, `orderBy`, `skip` e `take` no Prisma e retorna `{ data, pagination }`. Dados derivados que não existem no banco, como ocorrências recorrentes, são expandidos e processados apenas no servidor.
 - Busca textual que deve ignorar acentos usa coluna `normalized*` e `normalizeText()`; veja `references/search.md`.
 - Seeds ficam em `prisma/seeds/`, são idempotentes e têm um arquivo por entidade.
 - Health check expõe `liveness` e `readiness`; todo serviço de que o app depende tem indicador no readiness.
@@ -100,7 +101,7 @@ Leia apenas a referência necessária para a tarefa:
 - Graceful shutdown: `references/graceful-shutdown.md`
 - Leitura de dados SSR (`useFetch`, `useAsyncData`) e mutações: `references/data-fetching.md`
 - Formulários e validação no cliente: `references/forms.md`
-- Componentes Vue e Nuxt UI: `references/components.md`
+- Componentes Vue, Nuxt UI e rodapé de paginação: `references/components.md`
 - Composables e estado: `references/composables.md`
 - Loading, empty, error e success: `references/ui-states.md`
 - Toasts e feedback ao usuário: `references/feedback.md`
@@ -157,6 +158,7 @@ Infraestrutura compartilhada (crie uma vez, se o projeto ainda não tiver):
 | `use-auth.ts.tpl`                | `app/composables/useAuth.ts`         |
 | `use-api-action.ts.tpl`          | `app/composables/useApiAction.ts`    |
 | `use-list-query.ts.tpl`          | `app/composables/useListQuery.ts`    |
+| `AppPagination.vue.tpl`          | `app/components/app/AppPagination.vue` |
 | `middleware.ts.tpl`              | `app/middleware/<name>.ts`           |
 
 Por entidade:

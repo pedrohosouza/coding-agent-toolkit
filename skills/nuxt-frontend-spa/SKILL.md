@@ -29,6 +29,8 @@ Estas regras se aplicam a qualquer tela, componente ou fluxo Nuxt novo ou altera
 - Componentes e páginas nunca chamam a API diretamente.
 - Contratos da API ficam em `types/`, schemas de formulário em `schemas/` e guards de rota em `middleware/`.
 - Estado de servidor não é duplicado em estado cliente.
+- Listagens enviam `page`, `perPage`, `search`, `sort`, `order` e filtros por query string, sincronizados com a URL via `useListQuery` (debounce de 350 ms na busca).
+- Nunca busque, filtre, ordene ou pagine listas em memória no cliente. O backend aplica `where`, `orderBy`, `skip` e `take` no Prisma e retorna `{ data, pagination }`. Dados derivados que não existem no banco, como ocorrências recorrentes, são expandidos e processados apenas no servidor.
 - Um componente tem uma responsabilidade clara.
 
 ## Estilo e componentes
@@ -99,7 +101,7 @@ Leia apenas a referência necessária:
 - Middleware de rota e autenticação na navegação: `references/middleware.md`
 - Config e variáveis de ambiente: `references/configuration.md`
 - Toasts e feedback ao usuário: `references/feedback.md`
-- Componentes Vue e Nuxt UI: `references/components.md`
+- Componentes Vue, Nuxt UI e rodapé de paginação: `references/components.md`
 - Composables e estado: `references/composables.md`
 - Leitura e mutação de dados (`useAsyncData`, `$api`): `references/data-fetching.md`
 - Formulários e validação: `references/forms.md`
@@ -134,6 +136,7 @@ Ao criar telas, composables, formulários e contratos, use os templates em `temp
 | `api-error.util.ts.tpl`     | `utils/api-error.util.ts`                            |
 | `use-api-action.ts.tpl`     | `composables/useApiAction.ts`                        |
 | `use-list-query.ts.tpl`     | `composables/useListQuery.ts`                        |
+| `AppPagination.vue.tpl`    | `components/app/AppPagination.vue`                  |
 | `auth-client.plugin.ts.tpl` | `plugins/auth-client.ts`                             |
 | `use-auth.ts.tpl`           | `composables/useAuth.ts`                             |
 | `auth-error.util.ts.tpl`    | `utils/auth-error.util.ts`                           |

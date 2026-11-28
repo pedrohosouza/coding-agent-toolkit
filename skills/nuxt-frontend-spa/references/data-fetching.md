@@ -19,7 +19,9 @@ A aplicação é SPA: toda requisição roda no navegador, contra a API externa,
 - Sempre trate `pending`, `error` e dados vazios.
 - Após mutação, atualize com `refresh()` via `useApiAction(refresh)`.
 - Não copie dados de servidor para estado cliente sem necessidade.
-- Para paginação, envie `page` e `perPage` e guarde-os na query da rota com `useListQuery`.
+- Em listagens, envie `page`, `perPage`, `search`, `sort`, `order` e filtros por query string. Sincronize os parâmetros com a URL via `useListQuery`, com debounce de 350 ms na busca. Inclua `sort` e `order` nas chaves do composable quando forem editáveis.
+- Nunca aplique busca, filtros, ordenação ou paginação em memória no cliente. O backend aplica busca e filtros em `where`, ordenação em `orderBy` e paginação em `skip`/`take` no Prisma. A resposta é `{ data, pagination }`.
+- Expanda dados derivados que não existem no banco, como ocorrências recorrentes, apenas no servidor, onde também devem ser buscados, filtrados, ordenados e paginados.
 - Tipifique a resposta com `ApiListResponse<T>` ou `ApiResponse<T>`.
 - Não use `import.meta.server`, `process.server` nem lógica de SSR.
 

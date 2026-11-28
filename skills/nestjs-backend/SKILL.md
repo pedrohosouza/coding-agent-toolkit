@@ -31,6 +31,8 @@ description: Aplica os padrões obrigatórios do projeto ao criar, alterar ou re
 - Sanitize e restrinja a saída; nunca exponha modelos Prisma, hashes, tokens ou segredos.
 - Toda PK e FK é UUID v7 gerado pelo banco (`@db.Uuid`, `uuidv7()`); toda rota com `:id` usa `ParseUUIDPipe` e todo id em DTO usa `@IsUUID()`.
 - Listagens usam `prisma.<model>.paginate()` e DTOs que estendem `PaginationQueryDto`.
+- Todo recurso listável oferece `search` e filtros por query string, além de `page`, `perPage`, `sort` e `order`. Aplique busca e filtros em `where`, ordenação em `orderBy` e paginação em `skip`/`take` no Prisma. Retorne `{ data, pagination }`.
+- Expanda dados derivados que não existem no banco, como ocorrências recorrentes, apenas no servidor, onde também devem ser buscados, filtrados, ordenados e paginados.
 - Busca textual que deve ignorar acentos usa coluna `normalized*` e `normalizeText()`; veja `references/search.md`.
 - Seeds ficam em `prisma/seeds/`, são idempotentes e têm um arquivo por entidade; veja `references/seeds.md`.
 - Health check usa `@nestjs/terminus`, com `liveness` e `readiness`; todo serviço de que a API depende tem indicador no readiness.
