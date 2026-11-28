@@ -12,6 +12,7 @@
 - Cada rota delega para um service (`CheckLivenessService`, `CheckReadinessService`) com `execute()`.
 - Liveness indica apenas que o processo está vivo: `health.check([])`, sem dependências.
 - Readiness verifica toda dependência externa de que a API precisa para atender requisições.
+- O `HEALTHCHECK` do Docker/compose consulta o readiness com `node -e "fetch(...)"`; veja `references/docker-deployment.md`.
 - Health checks não expõem detalhes sensíveis (URLs, credenciais, mensagens de erro internas).
 - Falha de qualquer indicador retorna `503`.
 - Durante graceful shutdown, readiness responde `503`.

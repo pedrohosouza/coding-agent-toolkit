@@ -158,7 +158,7 @@ export function configureApp(app: INestApplication): void {
 ```
 
 - Se o projeto já registra pipes, interceptors, filtros ou prefixo no `main.ts`, mova tudo para `configureApp` e chame-a no `main.ts`; não mantenha duas listas.
-- CORS e `enableShutdownHooks()` continuam no `main.ts`.
+- CORS e `registerGracefulShutdown(app)` continuam no `main.ts`.
 
 ## Setup global
 

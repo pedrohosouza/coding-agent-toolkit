@@ -10,6 +10,7 @@
 - Mantenha `.env.example` atualizado, sem valores reais.
 - `.env` e `.env.example` seguem a organização descrita em "Organização do `.env`".
 - Nunca exponha segredos em DTOs, respostas ou repositório.
+- `APP_TIMEZONE` (ex.: `America/Sao_Paulo`) é obrigatória e validada como fuso IANA válido; veja `references/money-and-dates.md`.
 
 ## Estrutura
 

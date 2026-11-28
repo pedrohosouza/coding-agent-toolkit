@@ -42,6 +42,23 @@ src/generated/prisma/
 - Nunca retorne o model Prisma diretamente na resposta HTTP.
 - Nunca exponha campos sensíveis.
 - Traduza erros do Prisma para exceções NestJS (ex.: `P2002` → `ConflictException`).
+- Valores monetários são `Int` em centavos e datas sem hora usam `@db.Date`; veja `references/money-and-dates.md`.
+
+## Estados com timestamp
+
+- Represente estados por timestamp anulável em vez de boolean: `blockedAt DateTime?`, `deactivatedAt DateTime?`, `archivedAt DateTime?`, em vez de `isBlocked`/`isActive`.
+- O timestamp responde "se" e "quando"; filtre ativos com `{ blockedAt: null }` e inativos com `{ blockedAt: { not: null } }`.
+- Ativar/desativar é um service por ação (`block-user.service.ts`, `unblock-user.service.ts`) que grava `new Date()` ou `null`.
+- A resposta pode expor o timestamp e, se o frontend precisar, um boolean derivado no mapper (`isBlocked: blockedAt !== null`).
+- Crie índice quando o campo for filtro frequente.
+
+```prisma
+model User {
+  id            String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  blockedAt     DateTime?
+  deactivatedAt DateTime?
+}
+```
 
 ## Identificadores (UUID)
 

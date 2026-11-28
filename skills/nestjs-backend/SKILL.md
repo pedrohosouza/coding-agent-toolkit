@@ -8,7 +8,9 @@ description: Aplica os padrões obrigatórios do projeto ao criar, alterar ou re
 ## Arquitetura
 
 - Organize o código por módulo de domínio em `src/modules/<domain>/`, com `controllers/`, `dtos/`, `services/` e `validators/`.
-- Código reutilizável e transversal fica em `src/common/`.
+- Código reutilizável e transversal fica em `src/common/`; módulos Nest transversais (prisma, mailer, storage, encryption, rate-limit) em `src/common/modules/`.
+- Funções puras sem DI ficam em `src/utils/`, uma por arquivo (`*.util.ts`).
+- Pastas opcionais por módulo, só quando necessárias: `mappers/`, `builders/`, `schedulers/`, `processors/`, `exceptions/`, `types/`.
 - Cada responsabilidade de negócio é um service isolado que representa um use case e possui uma única responsabilidade.
 - O método público principal de um service é `execute()`.
 - Controllers injetam services.
@@ -37,6 +39,10 @@ description: Aplica os padrões obrigatórios do projeto ao criar, alterar ou re
 - Seeds ficam em `prisma/seeds/`, são idempotentes e têm um arquivo por entidade; veja `references/seeds.md`.
 - Health check usa `@nestjs/terminus`, com `liveness` e `readiness`; todo serviço de que a API depende tem indicador no readiness.
 - Toda mudança de schema passa por migration versionada.
+- Dinheiro é `Int` em centavos, sem aritmética de float; datas usam o fuso fixo `APP_TIMEZONE`; veja `references/money-and-dates.md`.
+- Estados usam timestamp anulável (`blockedAt`, `deactivatedAt`) em vez de boolean (`isBlocked`, `isActive`).
+- Erros `5xx` são logados em JSON estruturado em um único ponto (o filter global); o cliente recebe mensagem genérica; veja `references/observability.md`.
+- Graceful shutdown: `registerGracefulShutdown(app)` (sem `enableShutdownHooks()`), `forceCloseConnections` e watchdog de 10s; veja `references/graceful-shutdown.md`.
 - O código deve ser explicativo por si só: nomes claros e funções pequenas; não escreva comentários.
 - Todo service e validator novo ou alterado tem spec unitário (Vitest); todo controller novo ou alterado tem spec E2E com Postgres real; veja `references/testing.md`.
 - Antes de concluir, `npm run format`, `npm run lint`, `npm run typecheck` e `npm run test` devem passar sem erro ou warning; rode também `npm run test:e2e` quando a mudança tocar controller, DTO, schema Prisma, migration ou autenticação; veja `references/formatting-linting.md` e `references/testing.md`.
@@ -59,7 +65,9 @@ Leia apenas a referência necessária para a tarefa:
 - Sanitização: `references/sanitization.md`
 - Rate limiting: `references/rate-limiting.md`
 - CORS: `references/cors.md`
-- Graceful shutdown: `references/graceful-shutdown.md`
+- Graceful shutdown, watchdog e sinais: `references/graceful-shutdown.md`
+- Dinheiro em centavos, fuso horário e campos só de data: `references/money-and-dates.md`
+- Logs estruturados e erros inesperados: `references/observability.md`
 - Prisma, UUIDs, migrations, queries, `paginate()` e transações: `references/prisma.md`
 - Seeds (`prisma/seeds/`, `prisma db seed`, dados iniciais): `references/seeds.md`
 - Busca sem acento e sem diferença de maiúsculas (`normalizedName`, `normalizeText`): `references/search.md`

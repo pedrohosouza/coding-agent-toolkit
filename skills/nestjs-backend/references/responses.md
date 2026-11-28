@@ -153,7 +153,7 @@ export const HTTP_ERROR_CODES: Readonly<Record<number, string>> = {
 
 - `@Catch()` captura toda exceção e responde com `ApiErrorResponse` via `HttpAdapterHost`.
 - `HttpException`: usa o status da exceção; o `code` vem do payload (`code`) ou de `HTTP_ERROR_CODES[status]`; `details` só entra quando for uma lista de `{ field, issue }`.
-- Exceção que não é `HttpException`: responde `500` com `INTERNAL_SERVER_ERROR` e a mensagem fixa `Internal server error`, sem stack trace nem detalhe do banco.
+- Exceção que não é `HttpException`: responde `500` com `INTERNAL_SERVER_ERROR` e a mensagem fixa `Internal server error`, sem stack trace nem detalhe do banco; o erro completo é registrado em log estruturado (veja `references/observability.md`).
 - Todo status novo usado pela API entra em `HTTP_ERROR_CODES`.
 
 ### Registro no `main.ts`
@@ -169,7 +169,7 @@ app.useGlobalPipes(
 );
 app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
 app.useGlobalFilters(new HttpExceptionFilter(app.get(HttpAdapterHost)));
-app.enableShutdownHooks();
+registerGracefulShutdown(app);
 ```
 
 ## Regras

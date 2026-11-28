@@ -4,8 +4,9 @@
 
 - Organize por domínio/feature em `src/modules/`.
 - Código reutilizável e transversal fica em `src/common/`.
-- Módulos transversais com providers próprios ficam em `src/common/modules/` (ex.: `prisma`, `environment`, `storage`, `mailer`).
-- Funções puras sem dependência de NestJS ficam em `src/utils/`.
+- Módulos Nest transversais com providers próprios ficam em `src/common/modules/` (ex.: `prisma`, `environment`, `mailer`, `storage`, `encryption`, `rate-limit`).
+- Funções puras sem DI e sem dependência de NestJS ficam em `src/utils/`, uma por arquivo, com sufixo `.util.ts` (ex.: `normalize-text.util.ts`, `get-zoned-today.util.ts`).
+- Se precisa injetar algo (config, cliente externo), não é util: é provider em `src/common/modules/`.
 - Prisma schema, migrations e seeds ficam em `prisma/`, na raiz do projeto.
 - Specs unitários ficam ao lado do arquivo testado (`*.spec.ts`); testes E2E, factories e helpers ficam em `test/`, na raiz; veja `references/testing.md`.
 - Agrupe arquivos por responsabilidade em pastas no plural.
@@ -51,9 +52,13 @@ src/common/
 ├── interfaces/
 ├── types/
 └── modules/
+    ├── auth/
+    ├── encryption/
     ├── environment/
+    ├── mailer/
     ├── prisma/
-    └── auth/
+    ├── rate-limit/
+    └── storage/
 ```
 
 ### Regras do `common/`
@@ -68,6 +73,21 @@ src/common/
 - `interceptors/`: interceptors globais de transformação, como o envelope de resposta.
 - `modules/prisma`: `PrismaService`, `PrismaModule` e extensões do Prisma Client.
 - `modules/environment`: `ConfigModule` e schema de validação das variáveis de ambiente.
+- `modules/<capability>` (`mailer`, `storage`, `encryption`, `rate-limit`...): módulo Nest que encapsula uma capacidade técnica e exporta seu service; não conhece domínio.
+
+## utils/
+
+```text
+src/utils/
+├── convert-decimal-to-cents.util.ts
+├── format-zoned-date-time.util.ts
+├── get-zoned-today.util.ts
+└── normalize-text.util.ts
+```
+
+- Funções puras e determinísticas: recebem tudo por parâmetro (inclusive fuso e configuração) e não injetam nada.
+- Uma função principal por arquivo, nomeada pelo verbo (`convertDecimalToCents` em `convert-decimal-to-cents.util.ts`); funções irmãs muito próximas podem dividir o arquivo.
+- Toda util tem spec unitário ao lado (`*.util.spec.ts`).
 
 ### Proibições
 
@@ -87,6 +107,10 @@ src/modules/<domain>/
 ├── validators/
 ├── constants/
 ├── mappers/
+├── builders/
+├── schedulers/
+├── processors/
+├── exceptions/
 └── types/
 ```
 
@@ -97,7 +121,14 @@ Crie apenas as pastas necessárias; não crie pastas vazias.
 - `services/`: um service por operação, direto na pasta (`create-order.service.ts`).
 - `validators/`: validators de existência e regras reutilizáveis (`order-exists.validator.ts`).
 - `constants/`: `select`, campos pesquisáveis e ordenáveis (`order-select.constant.ts`).
-- `mappers/`: conversão de registro Prisma para resposta (`order-response.mapper.ts`).
+- `mappers/`: conversão de registro Prisma para resposta ou entre formatos (`order-response.mapper.ts`).
+- `builders/`: montagem de objetos complexos, como `where` dinâmico ou payloads externos (`order-where.builder.ts`).
+- `schedulers/`: classes com `@Cron` que apenas disparam services (`orders.scheduler.ts`).
+- `processors/`: consumidores de fila/jobs em background (`order-export.processor.ts`).
+- `exceptions/`: exceções de domínio que estendem `HttpException` (`order-already-paid.exception.ts`).
+- `types/`: types e interfaces internas do módulo (`order-status.type.ts`).
+
+`mappers/`, `builders/`, `schedulers/`, `processors/`, `exceptions/` e `types/` são opcionais; crie-os só quando houver o primeiro arquivo.
 
 ### Exemplo
 
