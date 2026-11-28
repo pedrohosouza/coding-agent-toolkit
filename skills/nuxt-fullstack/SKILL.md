@@ -26,7 +26,7 @@ Estas regras se aplicam a qualquer rota, service, tela, componente ou fluxo novo
 - Cada responsabilidade de negócio é um service isolado em `server/services/<domain>/`, que representa um use case com uma única responsabilidade.
 - O método público principal de um service é `execute()`.
 - Existência de recurso é verificada em validators reutilizáveis (`server/validators/<entity>-exists.validator.ts`).
-- Services usam o cliente Prisma único de `server/utils/prisma.ts`.
+- Services usam o cliente Prisma único de `server/utils/prisma.ts`, injetado no construtor (`db: ExtendedPrismaTransactionClient = prisma`) para rodar também dentro de `$transaction`.
 - Não crie services genéricos que acumulem responsabilidades; divida-os.
 - Código transversal do servidor fica em `server/utils/`, `server/plugins/` e `server/middleware/`.
 - Schemas Zod e types usados pelos dois lados ficam em `shared/`.
@@ -54,6 +54,9 @@ Estas regras se aplicam a qualquer rota, service, tela, componente ou fluxo novo
 - Nunca busque, filtre, ordene ou pagine listas em memória no cliente. O backend aplica `where`, `orderBy`, `skip` e `take` no Prisma e retorna `{ data, pagination }`. Dados derivados que não existem no banco, como ocorrências recorrentes, são expandidos e processados apenas no servidor.
 - Busca textual que deve ignorar acentos usa coluna `normalized*` e `normalizeText()`; veja `references/search.md`.
 - Seeds ficam em `prisma/seeds/`, são idempotentes e têm um arquivo por entidade.
+- Dinheiro é inteiro em centavos; conversão BRL ↔ centavos fica em `shared/` (pura e testada). O app usa `APP_TIMEZONE` fixo com `TZ` igual, e datas sem hora são formatadas no cliente com `timeZone: 'UTC'`; veja `references/money-dates.md`.
+- Estados liga/desliga usam timestamp anulável (`blockedAt`, `deactivatedAt`), não boolean.
+- Logs do servidor passam só por `server/utils/logger.ts` (JSON estruturado); erros `5xx` são registrados pelo error handler; veja `references/observability.md`.
 - Health check expõe `liveness` e `readiness`; todo serviço de que o app depende tem indicador no readiness.
 - Toda mudança de schema passa por migration versionada.
 - O código deve ser explicativo por si só: nomes claros e funções pequenas; não escreva comentários.
@@ -115,6 +118,8 @@ Leia apenas a referência necessária para a tarefa:
 - Formatação, lint e typecheck (portão de qualidade): `references/formatting-linting.md`
 - Testes (Vitest, `@nuxt/test-utils`, Testcontainers, Playwright, factories): `references/testing.md`
 - Docker, Dockerfile, docker-compose e deploy: `references/docker-deployment.md`
+- Logger, log de erros 5xx e relatório de erros do cliente: `references/observability.md`
+- Dinheiro em centavos, fuso horário e datas sem hora: `references/money-dates.md`
 
 ## Não fazer
 
@@ -138,6 +143,9 @@ Infraestrutura compartilhada (crie uma vez, se o projeto ainda não tiver):
 | Template                         | Destino                              |
 | -------------------------------- | ------------------------------------ |
 | `prisma.util.ts.tpl`             | `server/utils/prisma.ts`             |
+| `prisma.config.ts.tpl`           | `prisma.config.ts`                   |
+| `logger.util.ts.tpl`             | `server/utils/logger.ts`             |
+| `Dockerfile.tpl`                 | `Dockerfile`                         |
 | `response.util.ts.tpl`           | `server/utils/response.ts`           |
 | `pagination.util.ts.tpl`         | `server/utils/pagination.ts`         |
 | `normalize-text.util.ts.tpl`     | `server/utils/normalize-text.ts`     |
@@ -153,6 +161,9 @@ Infraestrutura compartilhada (crie uma vez, se o projeto ainda não tiver):
 | `shutdown.plugin.ts.tpl`         | `server/plugins/shutdown.ts`         |
 | `health-liveness.get.ts.tpl`     | `server/api/health/liveness.get.ts`  |
 | `health-readiness.get.ts.tpl`    | `server/api/health/readiness.get.ts` |
+| `client-error.validation.ts.tpl` | `shared/schemas/client-error.validation.ts` (opcional) |
+| `client-errors.post.ts.tpl`      | `server/api/client-errors.post.ts` (opcional) |
+| `client-errors.plugin.ts.tpl`    | `app/plugins/client-errors.client.ts` (opcional) |
 | `api.types.ts.tpl`               | `shared/types/api.types.ts`          |
 | `api-error.util.ts.tpl`          | `app/utils/api-error.util.ts`        |
 | `auth-error.util.ts.tpl`         | `app/utils/auth-error.util.ts`       |

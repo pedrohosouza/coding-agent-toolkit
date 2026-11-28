@@ -1,8 +1,8 @@
 import { prisma } from '~~/server/utils/prisma'
-import type { ExtendedPrismaClient } from '~~/server/utils/prisma'
+import type { ExtendedPrismaTransactionClient } from '~~/server/utils/prisma'
 
 export class {{EntityName}}ExistsValidator {
-  constructor(private readonly db: ExtendedPrismaClient = prisma) {}
+  constructor(private readonly db: ExtendedPrismaTransactionClient = prisma) {}
 
   async execute(userId: string, id: string) {
     const {{entityName}} = await this.db.{{entityName}}.findFirst({

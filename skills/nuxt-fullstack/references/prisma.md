@@ -2,7 +2,7 @@
 
 ## Responsabilidades
 
-- `server/utils/prisma.ts` exporta o único cliente Prisma (`prisma`) estendido com `paginationExtension`, e o type `ExtendedPrismaClient`.
+- `server/utils/prisma.ts` exporta o único cliente Prisma (`prisma`) estendido com `paginationExtension` via `$extends`, e os types `ExtendedPrismaClient` e `ExtendedPrismaTransactionClient`.
 - Services e validators usam o cliente e executam as queries.
 - Rotas não conhecem Prisma; não existe camada de repository.
 
@@ -22,7 +22,25 @@ server/utils/pagination.ts
 - O client é gerado em `server/generated/prisma` (`provider = "prisma-client"`, `output = "../server/generated/prisma"`) e importado de `~~/server/generated/prisma/client`.
 - Use o adapter `@prisma/adapter-pg` com `databaseUrl` lido de `useRuntimeConfig()`.
 - O cliente é singleton; em dev, guarde-o em `globalThis` para sobreviver ao hot reload (já feito no template).
-- `prisma.config.ts` lê `NUXT_DATABASE_URL`.
+- `prisma.config.ts` (template `prisma.config.ts.tpl`) define `schema`, `migrations.path`, `migrations.seed` (`tsx prisma/seeds/index.ts`) e `datasource.url` lido de `NUXT_DATABASE_URL`; carrega o `.env` com `process.loadEnvFile()` só se ele existir.
+- `generator client` usa `provider = "prisma-client"` e `output`; o `datasource` do schema declara apenas `provider = "postgresql"` (a URL vem do `prisma.config.ts`).
+- `server/generated/` entra no `.gitignore`; rode `prisma generate` antes de `nuxt build` e de `typecheck`.
+
+## Injeção do cliente e transações
+
+- Todo service e validator recebe o cliente no construtor: `constructor(private readonly db: ExtendedPrismaTransactionClient = prisma)`.
+- O cliente completo é atribuível a `ExtendedPrismaTransactionClient`; assim o mesmo service roda fora ou dentro de `$transaction`, e a extensão de paginação continua disponível.
+- Para compor use cases atomicamente, instancie os services com o `tx` recebido; dependências criadas a partir de `db` (como o validator) herdam o mesmo `tx`:
+
+```ts
+return prisma.$transaction(async (tx) => {
+  const order = await new UpdateOrderService(tx).execute(userId, id, input)
+  await new CreateOrderEventService(tx).execute(userId, order.id)
+  return order
+})
+```
+
+- Nunca chame `prisma` global dentro de um service; use sempre `this.db`.
 
 ## Regras
 
@@ -53,6 +71,25 @@ model Order {
 - Não use autoincrement nem `cuid()` para ids de domínio.
 - Todo `:id` de rota passa por `z.uuid()`; todo id em body ou query também.
 - Não use `id` como fonte de data; use `createdAt`.
+
+## Estados com timestamp
+
+- Estados que ligam e desligam usam `DateTime?` em vez de boolean: `blockedAt`, `deactivatedAt`, `archivedAt`, `canceledAt`.
+- `null` significa estado inativo; o valor registra quando a transição aconteceu, sem coluna extra.
+- Não crie `isBlocked`, `isActive` ou `isArchived`; derive o boolean na resposta quando a interface precisar (`isBlocked: blockedAt !== null`).
+- Filtre com `where: { deactivatedAt: null }`; indexe a coluna quando a filtragem for frequente.
+
+```prisma
+model Member {
+  id            String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  blockedAt     DateTime?
+  deactivatedAt DateTime?
+}
+```
+
+## Dinheiro
+
+- Valores monetários são `Int` em centavos (`amountInCents Int`); nunca `Float` nem `Decimal` para moeda simples. Conversão e datas em `references/money-dates.md`.
 
 ## Migrations
 
@@ -97,4 +134,4 @@ return this.db.order.paginate(
 
 ## Templates
 
-`prisma.util.ts.tpl`, `pagination.util.ts.tpl`, `select.constant.ts.tpl`.
+`prisma.util.ts.tpl`, `prisma.config.ts.tpl`, `pagination.util.ts.tpl`, `select.constant.ts.tpl`.

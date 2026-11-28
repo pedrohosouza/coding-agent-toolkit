@@ -1,4 +1,6 @@
+import type { H3Error, H3Event } from 'h3'
 import { Prisma } from '~~/server/generated/prisma/client'
+import { logger, serializeError } from '~~/server/utils/logger'
 import type { ApiErrorDetail, ApiErrorResponse } from '~~/shared/types/api.types'
 
 const HTTP_ERROR_CODES: Readonly<Record<number, string>> = {
@@ -74,16 +76,32 @@ function buildErrorResponse(
   }
 }
 
+function logServerError(error: H3Error, event: H3Event, statusCode: number) {
+  if (statusCode < 500) {
+    return
+  }
+
+  logger.error('server_error', {
+    statusCode,
+    route: event.context.matchedRoute?.path ?? '[unmatched]',
+    method: event.method,
+    userId: event.context.session?.user.id,
+    error: serializeError(error.cause ?? error)
+  })
+}
+
 export default defineNitroPlugin((nitroApp) => {
   const defaultOnError = nitroApp.h3App.options.onError
 
   nitroApp.h3App.options.onError = async (error, event) => {
+    const prismaStatus = resolvePrismaStatus(error.cause)
+    const statusCode = prismaStatus ?? error.statusCode ?? 500
+
+    logServerError(error, event, statusCode)
+
     if (!getRequestURL(event).pathname.startsWith('/api/')) {
       return defaultOnError?.(error, event)
     }
-
-    const prismaStatus = resolvePrismaStatus(error.cause)
-    const statusCode = prismaStatus ?? error.statusCode ?? 500
     const body = buildErrorResponse(
       statusCode,
       resolveMessage(statusCode, prismaStatus, error.message),

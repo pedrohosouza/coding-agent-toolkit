@@ -26,7 +26,7 @@
 
 ```ts
 export class CustomerExistsValidator {
-  constructor(private readonly db: ExtendedPrismaClient = prisma) {}
+  constructor(private readonly db: ExtendedPrismaTransactionClient = prisma) {}
 
   async execute(userId: string, id: string) {
     const customer = await this.db.customer.findFirst({

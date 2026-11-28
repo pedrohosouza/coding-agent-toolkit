@@ -10,6 +10,9 @@ function createExtendedPrismaClient() {
 }
 
 export type ExtendedPrismaClient = ReturnType<typeof createExtendedPrismaClient>
+export type ExtendedPrismaTransactionClient = Parameters<
+  Parameters<ExtendedPrismaClient['$transaction']>[0]
+>[0]
 
 const globalForPrisma = globalThis as typeof globalThis & {
   prisma?: ExtendedPrismaClient
