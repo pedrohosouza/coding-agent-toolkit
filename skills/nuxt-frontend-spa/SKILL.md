@@ -77,6 +77,7 @@ Estas regras se aplicam a qualquer tela, componente ou fluxo Nuxt novo ou altera
 - Garanta navegação por teclado, foco visível e contraste adequado.
 - Trate sempre loading, empty, error e success.
 - Toda ação tem feedback visível (loading, toast de sucesso e toast de erro); nenhuma falha é silenciosa.
+- Toda ação crítica (excluir, remover, pular, cancelar, desativar, sobrescrever, alterar permissão) pede confirmação em modal antes de executar.
 - Toda mutação passa por `useApiAction`, sem exceção; erros por campo vêm de `validationErrors`.
 - Todo schema, util, composable e formulário novo ou alterado tem spec; toda página ou fluxo crítico novo ou alterado tem teste E2E; veja `references/testing.md`.
 - Antes de concluir, `npm run format`, `npm run lint`, `npm run typecheck` e `npm run test` devem passar sem erro ou warning; rode também `npm run test:e2e` quando a mudança tocar página, layout, middleware ou fluxo de autenticação; veja `references/formatting-linting.md` e `references/testing.md`.
@@ -100,7 +101,7 @@ Leia apenas a referência necessária:
 - Types, schemas e utils: `references/types-schemas.md`
 - Middleware de rota e autenticação na navegação: `references/middleware.md`
 - Config e variáveis de ambiente: `references/configuration.md`
-- Toasts e feedback ao usuário: `references/feedback.md`
+- Toasts, feedback e modal de confirmação de ações críticas: `references/feedback.md`
 - Componentes Vue, Nuxt UI e rodapé de paginação: `references/components.md`
 - Composables e estado: `references/composables.md`
 - Leitura e mutação de dados (`useAsyncData`, `$api`): `references/data-fetching.md`
@@ -123,6 +124,7 @@ Leia apenas a referência necessária:
 - Não altere `ssr: false`.
 - Não use `useFetch` nem `$fetch` cru para a API; use `$api` em composables.
 - Não dispare mutação sem feedback.
+- Não execute ação crítica sem modal de confirmação.
 - Não trate role, permissão ou dado do navegador como autorização; a validação real é do backend.
 
 ## Templates

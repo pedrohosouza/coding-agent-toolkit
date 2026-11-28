@@ -65,6 +65,7 @@ Estas regras se aplicam a qualquer rota, service, tela, componente ou fluxo novo
 - Customização repetida fica em `app.config.ts`; tokens de marca ficam em CSS variables.
 - Trate sempre loading, empty, error e success; use skeletons em vez de spinners para conteúdo.
 - Toda ação tem feedback visível (loading, toast de sucesso e toast de erro); nenhuma falha é silenciosa.
+- Toda ação crítica (excluir, remover, pular, cancelar, desativar, sobrescrever, alterar permissão) pede confirmação em modal antes de executar.
 - Toda mutação passa por `useApiAction`; erros por campo vêm de `validationErrors`.
 - Previna double-submit em ações assíncronas.
 - Garanta navegação por teclado, foco visível e contraste adequado.
@@ -104,7 +105,7 @@ Leia apenas a referência necessária para a tarefa:
 - Componentes Vue, Nuxt UI e rodapé de paginação: `references/components.md`
 - Composables e estado: `references/composables.md`
 - Loading, empty, error e success: `references/ui-states.md`
-- Toasts e feedback ao usuário: `references/feedback.md`
+- Toasts, feedback e modal de confirmação de ações críticas: `references/feedback.md`
 - Middleware de rota: `references/middleware.md`
 - Acessibilidade: `references/accessibility.md`
 - Responsividade: `references/responsive-design.md`
@@ -126,6 +127,7 @@ Leia apenas a referência necessária para a tarefa:
 - Não use `$queryRawUnsafe` nem concatene SQL; use Prisma ou `Prisma.sql`.
 - Não guarde segredo em `runtimeConfig.public`.
 - Não dispare mutação sem feedback.
+- Não execute ação crítica sem modal de confirmação.
 
 ## Templates
 

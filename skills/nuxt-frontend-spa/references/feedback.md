@@ -17,6 +17,75 @@ Toda ação do usuário e toda falha recebem resposta visível. Nunca há falha 
 - Redirecionamento após sucesso conta como feedback quando a próxima tela deixa claro o resultado.
 - Use o toast do Nuxt UI (`useToast`); não crie sistema próprio.
 
+## Confirmação de ações críticas
+
+Toda ação crítica pede confirmação em modal antes de executar. Ação crítica é qualquer ação destrutiva, irreversível ou com efeito relevante: excluir, remover, arquivar, cancelar, pular etapa, desativar, revogar acesso, resetar, sobrescrever dados, alterar papel/permissão ou disparar processo em massa.
+
+- Nunca execute ação crítica direto no clique; o botão abre o modal e só a confirmação dispara a mutação.
+- Use um único componente `ConfirmModal` com `UModal` do Nuxt UI, aberto via `useOverlay`; não use `window.confirm`.
+- O modal mostra título com a ação e o alvo (`Excluir pedido #123?`), descrição da consequência (`Esta ação não pode ser desfeita.`) e dois botões: `Cancelar` (neutro, foco inicial) e o de confirmação com verbo explícito (`Excluir`, `Pular etapa`), nunca `OK` ou `Sim`.
+- Botão de confirmação usa `color="error"` em ações destrutivas e `color="warning"` nas demais ações críticas.
+- O botão de confirmação mostra `loading` enquanto `useApiAction` roda; o modal fecha só em sucesso e permanece aberto em erro.
+- `Esc`, clique fora e `Cancelar` fecham sem executar nada.
+- Ações de altíssimo impacto (excluir organização, conta ou dados em massa) exigem digitar o nome do recurso para habilitar a confirmação.
+
+```vue
+<script setup lang="ts">
+const props = defineProps<{
+  title: string
+  description: string
+  confirmLabel: string
+  color?: 'error' | 'warning'
+  action: () => Promise<boolean>
+}>()
+
+const emit = defineEmits<{ close: [confirmed: boolean] }>()
+const running = ref(false)
+
+async function confirm() {
+  running.value = true
+  const succeeded = await props.action()
+  running.value = false
+  if (succeeded) emit('close', true)
+}
+</script>
+
+<template>
+  <UModal :title="title" :description="description" :dismissible="!running">
+    <template #footer>
+      <UButton
+        label="Cancelar"
+        color="neutral"
+        variant="outline"
+        autofocus
+        :disabled="running"
+        @click="emit('close', false)"
+      />
+      <UButton
+        :label="confirmLabel"
+        :color="color ?? 'error'"
+        :loading="running"
+        @click="confirm"
+      />
+    </template>
+  </UModal>
+</template>
+```
+
+```ts
+const overlay = useOverlay()
+const confirmModal = overlay.create(ConfirmModal)
+
+function onDelete(order: Order) {
+  confirmModal.open({
+    title: `Excluir pedido ${order.code}?`,
+    description: 'Esta ação não pode ser desfeita.',
+    confirmLabel: 'Excluir',
+    action: () => remove(order.id)
+  })
+}
+```
+
 ## `useApiAction`
 
 Composable único para mutações. Executa a ação, mostra o toast, atualiza os dados e expõe os erros de validação do backend.
