@@ -75,9 +75,9 @@ Estas regras se aplicam a qualquer tela, componente ou fluxo Nuxt novo ou altera
 - Use `<script setup lang="ts">` em todos os componentes.
 - Tipifique props, emits, modelos e retornos de composables.
 - Garanta navegação por teclado, foco visível e contraste adequado.
-- Trate sempre loading, empty, error e success.
+- Trate sempre loading, empty, error e success; use `AppEmptyState` e `AppErrorState` (com evento `retry`).
 - Toda ação tem feedback visível (loading, toast de sucesso e toast de erro); nenhuma falha é silenciosa.
-- Toda ação crítica (excluir, remover, pular, cancelar, desativar, sobrescrever, alterar permissão) pede confirmação em modal antes de executar.
+- Toda ação crítica (excluir, remover, pular, cancelar, desativar, sobrescrever, alterar permissão) pede confirmação em modal antes de executar, via `AppConfirmModal` (`v-model:open`, `loading`, `confirmLabel`, `color="error"` para destrutivas).
 - Toda mutação passa por `useApiAction`, sem exceção; erros por campo vêm de `validationErrors`.
 - Todo schema, util, composable e formulário novo ou alterado tem spec; toda página ou fluxo crítico novo ou alterado tem teste E2E; veja `references/testing.md`.
 - Antes de concluir, `npm run format`, `npm run lint`, `npm run typecheck` e `npm run test` devem passar sem erro ou warning; rode também `npm run test:e2e` quando a mudança tocar página, layout, middleware ou fluxo de autenticação; veja `references/formatting-linting.md` e `references/testing.md`.
@@ -91,6 +91,29 @@ Estas regras se aplicam a qualquer tela, componente ou fluxo Nuxt novo ou altera
 - Prefira imagens responsivas, lazy loading e dimensões explícitas.
 - Derive cores, espaçamento e tipografia de design tokens.
 - Não use cores, espaçamentos, raios ou fontes hardcoded.
+
+## Datas, moeda e máscaras
+
+- Formate exibição só com `utils/format.util.ts`: formatters `Intl` em pt-BR criados uma vez no escopo do módulo; nulo ou vazio vira `—`.
+- Datas sem horário (`2026-03-01`) usam `formatDateOnly`, com `timeZone: 'UTC'`; sem isso o valor recua um dia em fusos negativos.
+- Dinheiro trafega em centavos inteiros; exiba com `formatCurrencyFromCents` e edite com `AppCurrencyInput` (`v-model` em centavos).
+- Datas em formulário usam `AppDateInput` (`UInputDate` + `UCalendar`, `v-model` em string ISO `YYYY-MM-DD`).
+- Telefone internacional: componente `PhoneInput` com `libphonenumber-js` (país + número, salvo em E.164), apenas se a dependência já estiver autorizada no projeto; não a instale por conta própria.
+
+## Layout, navegação e padrões de app
+
+- Layouts autenticados usam `UDashboardGroup` + `UDashboardSidebar collapsible`; o conteúdo fica em `main#content`.
+- O primeiro elemento focável do layout é o link "Pular para o conteúdo" (`sr-only focus:not-sr-only`) apontando para `#content`.
+- Itens de navegação vêm de um composable (`useAppNavigation`) filtrado por papel; o layout só renderiza.
+- Em apps multi-organização, o seletor de organização (`UDropdownMenu`) fica no header da sidebar.
+- Busca global e navegação rápida: `UCommandPalette` em `UModal` (atalho via `defineShortcuts`), com grupos vindos de um composable.
+- Tabelas responsivas: oculte colunas secundárias com `meta: hideBelow('md')` (`utils/table.util.ts`), sem duplicar markup mobile.
+- Eventos em tempo real não alteram listas localmente; disparam `refresh()` da query com debounce (composable `useRealtimeRefresh`), para não sobrecarregar a API.
+
+## Deploy
+
+- Imagem Docker em dois estágios: `npm run generate` e `nginx:alpine` servindo `.output/public`, com `HEALTHCHECK`.
+- `nginx.conf`: fallback SPA (`try_files $uri $uri/ /index.html`), cache longo `immutable` em `/_nuxt/`, `no-cache` em `index.html` e rota `/healthz`.
 
 ## Roteamento de referências
 
@@ -138,7 +161,17 @@ Ao criar telas, composables, formulários e contratos, use os templates em `temp
 | `api-error.util.ts.tpl`     | `utils/api-error.util.ts`                            |
 | `use-api-action.ts.tpl`     | `composables/useApiAction.ts`                        |
 | `use-list-query.ts.tpl`     | `composables/useListQuery.ts`                        |
-| `AppPagination.vue.tpl`    | `components/app/AppPagination.vue`                  |
+| `AppPagination.vue.tpl`     | `components/app/AppPagination.vue`                   |
+| `format.util.ts.tpl`        | `utils/format.util.ts`                               |
+| `format.util.spec.ts.tpl`   | `test/unit/utils/format.util.spec.ts`                |
+| `table.util.ts.tpl`         | `utils/table.util.ts`                                |
+| `AppEmptyState.vue.tpl`     | `components/app/AppEmptyState.vue`                   |
+| `AppErrorState.vue.tpl`     | `components/app/AppErrorState.vue`                   |
+| `AppConfirmModal.vue.tpl`   | `components/app/AppConfirmModal.vue`                 |
+| `AppCurrencyInput.vue.tpl`  | `components/app/AppCurrencyInput.vue`                |
+| `AppDateInput.vue.tpl`      | `components/app/AppDateInput.vue`                    |
+| `Dockerfile.tpl`            | `Dockerfile`                                         |
+| `nginx.conf.tpl`            | `docker/nginx.conf`                                  |
 | `auth-client.plugin.ts.tpl` | `plugins/auth-client.ts`                             |
 | `use-auth.ts.tpl`           | `composables/useAuth.ts`                             |
 | `auth-error.util.ts.tpl`    | `utils/auth-error.util.ts`                           |
@@ -155,7 +188,7 @@ Ao criar telas, composables, formulários e contratos, use os templates em `temp
 | `e2e.spec.ts.tpl`           | `test/e2e/<entity-names>.spec.ts`                    |
 | `e2e-fixture.json.tpl`      | `test/e2e/fixtures/<entity-names>.json`              |
 
-Os oito primeiros são a infraestrutura compartilhada; crie-os uma vez, se o projeto ainda não os tiver.
+Os oito primeiros, os utils, os componentes `App*` e os arquivos de deploy são infraestrutura compartilhada; crie-os uma vez, se o projeto ainda não os tiver.
 
 Substitua os placeholders (exemplo para a entidade `Order`):
 
